@@ -17,6 +17,10 @@ class Photo < ApplicationRecord
   mount_uploader :photo, ImageUploader
 
   belongs_to :gallery, optional: true
+
+  # Must be declared before acts_as_list, whose own before_update callback
+  # places the photo in its new gallery.
+  before_update :prepare_position_for_move, if: :will_save_change_to_gallery_id?
   acts_as_list scope: :gallery
 
   # Save image dimensions after upload
@@ -29,6 +33,20 @@ class Photo < ApplicationRecord
   end
 
   private
+
+  # A photo that changes gallery goes to the end of the new one, unless its
+  # position was changed too. The admin forms always submit the old position, so
+  # acts_as_list would otherwise treat that as the position to use.
+  def prepare_position_for_move
+    requested_position = position if will_save_change_to_position?
+
+    # Moving several photos at once shifts the ones left behind, so the position
+    # loaded with this photo may be out of date.
+    self.position = self.class.where(id: id).pick(:position)
+    clear_attribute_changes([:position])
+
+    self.position = requested_position
+  end
 
   def store_dimensions
     return unless photo.present? && photo.file.present?
