@@ -152,6 +152,9 @@ RailsAdmin.config do |config|
       exclude_fields :base_tags
       field :photos do
         orderable true
+        # rails_admin hides a nested photo's gallery because it is the inverse of
+        # this association. Clear that so photos can be moved to another gallery.
+        inverse_of { nil }
       end
     end
   end
