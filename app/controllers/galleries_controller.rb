@@ -1,5 +1,5 @@
 class GalleriesController < ApplicationController
-  before_action :require_admin!, only: [:bulk_upload]
+  before_action :require_admin!, except: %i[index show]
 
   def index
     @galleries = Gallery.published
